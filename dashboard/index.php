@@ -14,12 +14,14 @@ $meta = dbFetchOne('SELECT last_crm_fetch, last_shopify_sync, last_foodpanda_syn
 $recentLogs = dbFetchAll('SELECT type, message, created_at FROM logs ORDER BY id DESC LIMIT 50');
 
 $fpJobs = [];
-try {
-    $fpJobs = dbFetchAll(
-        'SELECT job_id, job_status, sku_count, updated_at FROM foodpanda_jobs ORDER BY id DESC LIMIT 10'
-    );
-} catch (Throwable $e) {
-    // foodpanda_jobs table optional until migration applied
+if (isFoodpandaLive()) {
+    try {
+        $fpJobs = dbFetchAll(
+            'SELECT job_id, job_status, sku_count, updated_at FROM foodpanda_jobs ORDER BY id DESC LIMIT 10'
+        );
+    } catch (Throwable $e) {
+        // foodpanda_jobs table optional until migration applied
+    }
 }
 
 ?>
@@ -33,7 +35,7 @@ try {
 </head>
 <body>
     <h1>Inventory Sync Dashboard</h1>
-    <p class="subtitle">Bombay Dry Fruits — CRM ↔ Shopify ↔ Foodpanda</p>
+    <p class="subtitle">Bombay Dry Fruits — CRM ↔ Shopify<?= isFoodpandaLive() ? ' ↔ Foodpanda' : '' ?></p>
 
     <?php dashboardNav('home'); ?>
     <?php renderDashboardFlash(); ?>
@@ -53,13 +55,15 @@ try {
             Last Shopify sync
             <strong><?= htmlspecialchars($meta['last_shopify_sync'] ?? 'Never') ?></strong>
         </div>
+        <?php if (isFoodpandaLive()): ?>
         <div class="card">
             Last Foodpanda sync
             <strong><?= htmlspecialchars($meta['last_foodpanda_sync'] ?? 'Never') ?></strong>
         </div>
+        <?php endif; ?>
     </div>
 
-    <?php if (count($fpJobs) > 0): ?>
+    <?php if (isFoodpandaLive() && count($fpJobs) > 0): ?>
     <div class="dashboard-section">
         <h2>Foodpanda catalog jobs</h2>
         <table>

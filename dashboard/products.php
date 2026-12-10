@@ -41,7 +41,7 @@ $meta = dbFetchOne('SELECT last_crm_fetch, last_shopify_sync, last_foodpanda_syn
 </head>
 <body>
     <h1>Products</h1>
-    <p class="subtitle">CRM products — sync stock and prices to Shopify and Foodpanda</p>
+    <p class="subtitle">CRM products — sync stock and prices to Shopify<?= isFoodpandaLive() ? ' and Foodpanda' : '' ?></p>
 
     <?php dashboardNav('products'); ?>
     <?php renderDashboardFlash(); ?>
@@ -61,10 +61,12 @@ $meta = dbFetchOne('SELECT last_crm_fetch, last_shopify_sync, last_foodpanda_syn
             Last Shopify sync
             <strong><?= htmlspecialchars($meta['last_shopify_sync'] ?? 'Never') ?></strong>
         </div>
+        <?php if (isFoodpandaLive()): ?>
         <div class="card">
             Last Foodpanda sync
             <strong><?= htmlspecialchars($meta['last_foodpanda_sync'] ?? 'Never') ?></strong>
         </div>
+        <?php endif; ?>
     </div>
 
     <form class="search-form" method="get" action="products.php">
@@ -87,7 +89,7 @@ $meta = dbFetchOne('SELECT last_crm_fetch, last_shopify_sync, last_foodpanda_syn
                 <?php
                 $pageSkus = array_map(static fn(array $p): string => (string) $p['sku'], $products);
                 renderBulkUpdateForm($pageSkus, [
-                    'platform' => 'both',
+                    'platform' => isFoodpandaLive() ? 'both' : 'shopify',
                     'redirect' => $redirect,
                     'label' => 'Update all on page',
                     'hidden_fields' => $hiddenFields,
@@ -98,7 +100,7 @@ $meta = dbFetchOne('SELECT last_crm_fetch, last_shopify_sync, last_foodpanda_syn
 
         <?php renderProductTable($products, 'No products found.', [
             'show_actions' => true,
-            'platform' => 'both',
+            'platform' => isFoodpandaLive() ? 'both' : 'shopify',
             'redirect' => $redirect,
             'show_last_update' => true,
             'hidden_fields' => $hiddenFields,

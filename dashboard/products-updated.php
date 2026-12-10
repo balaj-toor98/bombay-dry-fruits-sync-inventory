@@ -13,21 +13,22 @@ require_once __DIR__ . '/_layout.php';
 @ini_set('memory_limit', '512M');
 
 $tab = (string) ($_GET['tab'] ?? 'shopify');
-if (!in_array($tab, ['shopify', 'foodpanda'], true)) {
+if (!isFoodpandaLive() || !in_array($tab, ['shopify', 'foodpanda'], true)) {
     $tab = 'shopify';
 }
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
+$includeFoodpanda = isFoodpandaLive();
 
 $export = (string) ($_GET['export'] ?? '');
 if ($export === 'csv') {
-    $report = getProductsUpdatedReport();
+    $report = getProductsUpdatedReport($includeFoodpanda);
     $list = $tab === 'foodpanda' ? $report['foodpanda'] : $report['shopify'];
     $filename = sprintf('products-updated-%s-%s.csv', $tab, date('Y-m-d'));
     sendProductsCsvDownload($list, $filename);
 }
 
-$report = getProductsUpdatedReport();
+$report = getProductsUpdatedReport($includeFoodpanda);
 $shopifyUpdated = $report['shopify'];
 $foodpandaUpdated = $report['foodpanda'];
 $activeList = $tab === 'foodpanda' ? $foodpandaUpdated : $shopifyUpdated;
@@ -55,7 +56,7 @@ $paginationQuery = ['tab' => $tab];
 </head>
 <body>
     <h1>Products Updated</h1>
-    <p class="subtitle">CRM products matched on Shopify or Foodpanda — inventory and price can sync</p>
+    <p class="subtitle">CRM products matched on Shopify<?= isFoodpandaLive() ? ' or Foodpanda' : '' ?> — inventory and price can sync</p>
 
     <?php dashboardNav('updated'); ?>
     <?php renderDashboardFlash(); ?>
@@ -69,10 +70,12 @@ $paginationQuery = ['tab' => $tab];
             Matched on Shopify
             <strong><?= count($shopifyUpdated) ?></strong>
         </div>
+        <?php if (isFoodpandaLive()): ?>
         <div class="card">
             Matched on Foodpanda
             <strong><?= count($foodpandaUpdated) ?></strong>
         </div>
+        <?php endif; ?>
         <div class="card">
             Last Shopify sync
             <strong><?= htmlspecialchars($meta['last_shopify_sync'] ?? 'Never') ?></strong>
@@ -80,13 +83,16 @@ $paginationQuery = ['tab' => $tab];
     </div>
 
     <div class="notice">
-        These CRM products are found on each platform and receive inventory + price updates during sync.
+        These CRM products are found on Shopify and receive inventory + price updates during sync.
         Shopify matches variant <strong>SKU</strong> or <strong>barcode</strong>.
+        <?php if (isFoodpandaLive()): ?>
         Foodpanda matches catalog <strong>SKU</strong> only.
+        <?php endif; ?>
         Stock and prices shown are from your CRM cache (MySQL).
     </div>
 
     <div class="dashboard-section">
+        <?php if (isFoodpandaLive()): ?>
         <div class="tabs">
             <a href="?tab=shopify" class="<?= $tab === 'shopify' ? 'active' : '' ?>">
                 Updated on Shopify <span class="count">(<?= count($shopifyUpdated) ?>)</span>
@@ -95,6 +101,7 @@ $paginationQuery = ['tab' => $tab];
                 Updated on Foodpanda <span class="count">(<?= count($foodpandaUpdated) ?>)</span>
             </a>
         </div>
+        <?php endif; ?>
 
         <?php if ($tab === 'shopify'): ?>
             <div class="section-header">

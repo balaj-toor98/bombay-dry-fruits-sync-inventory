@@ -77,14 +77,16 @@ try {
     // 1) Deduct dashboard stock
     $affectedSkus = deductOrderStock($lineItems);
 
-    // 2) Sync inventory to Foodpanda
-    $products = getProductsBySkus($affectedSkus);
-    $syncResult = syncFoodpandaInventory($products);
+    $syncResult = ['success' => 0, 'skipped' => true];
+    if (isFoodpandaLive()) {
+        $products = getProductsBySkus($affectedSkus);
+        $syncResult = syncFoodpandaInventory($products);
+    }
 
     logWebhook(sprintf(
-        'Native Shopify order %s: dashboard stock reduced, Foodpanda sync %d SKUs',
+        'Native Shopify order %s: dashboard stock reduced%s',
         $shopifyOrderId,
-        $syncResult['success']
+        isFoodpandaLive() ? ', Foodpanda sync ' . ($syncResult['success'] ?? 0) . ' SKUs' : ''
     ));
 
     http_response_code(200);

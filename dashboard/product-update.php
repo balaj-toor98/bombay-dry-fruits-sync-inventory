@@ -17,6 +17,9 @@ $platform = strtolower(trim((string) ($_POST['platform'] ?? 'both')));
 if (!in_array($platform, ['shopify', 'foodpanda', 'both'], true)) {
     $platform = 'both';
 }
+if (!isFoodpandaLive()) {
+    $platform = 'shopify';
+}
 
 $redirect = trim((string) ($_POST['redirect'] ?? 'products.php'));
 if ($redirect === '' || str_contains($redirect, '://') || str_starts_with($redirect, '//')) {

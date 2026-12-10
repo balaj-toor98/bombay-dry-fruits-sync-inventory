@@ -254,13 +254,20 @@ function renderDashboardFlash(): void
 
 function renderCrmFetchPanel(string $redirect): void
 {
+    $foodpandaLive = isFoodpandaLive();
+    $copy = $foodpandaLive
+        ? 'Pull the latest stock and prices from the CRM API, update the dashboard database, then optionally sync to Shopify and Foodpanda. This may take several minutes for large catalogs.'
+        : 'Pull the latest stock and prices from the CRM API, update the dashboard database, then optionally sync to Shopify. This may take several minutes for large catalogs.';
+
     echo '<div class="crm-fetch-panel">';
-    echo '<p>Pull the latest stock and prices from the CRM API, update the dashboard database, then optionally sync to Shopify and Foodpanda. This may take several minutes for large catalogs.</p>';
+    echo '<p>' . htmlspecialchars($copy) . '</p>';
     echo '<form method="post" action="crm-fetch.php" class="crm-fetch-form" onsubmit="return confirm(' . htmlspecialchars(json_encode('Fetch latest data from CRM and sync? This may take several minutes.'), ENT_QUOTES) . ');">';
     echo '<input type="hidden" name="redirect" value="' . htmlspecialchars($redirect) . '">';
     echo '<div class="crm-fetch-options">';
     echo '<label><input type="checkbox" name="sync_shopify" value="1" checked> Sync to Shopify</label>';
-    echo '<label><input type="checkbox" name="sync_foodpanda" value="1" checked> Sync to Foodpanda</label>';
+    if ($foodpandaLive) {
+        echo '<label><input type="checkbox" name="sync_foodpanda" value="1" checked> Sync to Foodpanda</label>';
+    }
     echo '</div>';
     echo '<button type="submit" class="btn-crm-fetch">Fetch from CRM</button>';
     echo '</form>';
@@ -342,9 +349,13 @@ function renderProductTable(array $products, string $emptyMessage, array $option
             echo '<td class="actions-cell"><div class="btn-group">';
 
             if ($platform === 'both') {
-                renderProductUpdateForm($sku, 'shopify', $redirect, 'Shopify', true, $hiddenFields);
-                renderProductUpdateForm($sku, 'foodpanda', $redirect, 'Foodpanda', true, $hiddenFields);
-                renderProductUpdateForm($sku, 'both', $redirect, 'Both', false, $hiddenFields);
+                if (isFoodpandaLive()) {
+                    renderProductUpdateForm($sku, 'shopify', $redirect, 'Shopify', true, $hiddenFields);
+                    renderProductUpdateForm($sku, 'foodpanda', $redirect, 'Foodpanda', true, $hiddenFields);
+                    renderProductUpdateForm($sku, 'both', $redirect, 'Both', false, $hiddenFields);
+                } else {
+                    renderProductUpdateForm($sku, 'shopify', $redirect, 'Update Shopify', false, $hiddenFields);
+                }
             } else {
                 renderProductUpdateForm($sku, $platform, $redirect, 'Update', false, $hiddenFields);
             }
@@ -369,6 +380,9 @@ function renderBulkUpdateForm(array $skus, array $options = []): void
     }
 
     $platform = (string) ($options['platform'] ?? 'both');
+    if (!isFoodpandaLive() && ($platform === 'foodpanda' || $platform === 'both')) {
+        $platform = 'shopify';
+    }
     $redirect = (string) ($options['redirect'] ?? 'products.php');
     $label = (string) ($options['label'] ?? 'Update all listed');
     $hiddenFields = is_array($options['hidden_fields'] ?? null) ? $options['hidden_fields'] : [];

@@ -195,25 +195,27 @@ function getProductsUpdatedOnFoodpanda(?array $products = null): array
 /**
  * @return array{shopify: array<int, array<string, mixed>>, foodpanda: array<int, array<string, mixed>>, total_crm: int}
  */
-function getProductsNotUpdatedReport(): array
+function getProductsNotUpdatedReport(bool $includeFoodpanda = true): array
 {
     $products = getAllProductsForSync();
 
     return [
         'total_crm' => count($products),
         'shopify' => getProductsMissingFromShopify($products),
-        'foodpanda' => getProductsMissingFromFoodpanda($products),
+        'foodpanda' => $includeFoodpanda ? getProductsMissingFromFoodpanda($products) : [],
     ];
 }
 
 /**
  * @return array{shopify: array<int, array<string, mixed>>, foodpanda: array<int, array<string, mixed>>, total_crm: int}
  */
-function getProductsUpdatedReport(): array
+function getProductsUpdatedReport(bool $includeFoodpanda = true): array
 {
     $products = getAllProductsForSync();
     loadShopifyInventoryCache(true);
-    loadFoodpandaCatalogSkuCache(true);
+    if ($includeFoodpanda) {
+        loadFoodpandaCatalogSkuCache(true);
+    }
 
     $shopify = [];
     $foodpanda = [];
@@ -228,7 +230,7 @@ function getProductsUpdatedReport(): array
             $shopify[] = $product;
         }
 
-        if (isSkuInFoodpandaCatalog($sku)) {
+        if ($includeFoodpanda && isSkuInFoodpandaCatalog($sku)) {
             $foodpanda[] = $product;
         }
     }

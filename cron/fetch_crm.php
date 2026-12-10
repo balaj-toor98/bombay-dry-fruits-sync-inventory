@@ -12,7 +12,7 @@ require_once dirname(__DIR__) . '/helpers/bootstrap.php';
 logCron('=== CRM fetch cron started ===');
 
 try {
-    $result = runCrmFetchPipeline(true, true);
+    $result = runCrmFetchPipeline(true, isFoodpandaLive());
     logCron($result['message']);
 
     if (php_sapi_name() === 'cli') {

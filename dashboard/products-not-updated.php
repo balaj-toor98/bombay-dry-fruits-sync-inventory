@@ -13,19 +13,21 @@ require_once __DIR__ . '/_layout.php';
 @ini_set('memory_limit', '512M');
 
 $tab = (string) ($_GET['tab'] ?? 'shopify');
-if (!in_array($tab, ['shopify', 'foodpanda'], true)) {
+if (!isFoodpandaLive() || !in_array($tab, ['shopify', 'foodpanda'], true)) {
     $tab = 'shopify';
 }
 
+$includeFoodpanda = isFoodpandaLive();
+
 $export = (string) ($_GET['export'] ?? '');
 if ($export === 'csv') {
-    $report = getProductsNotUpdatedReport();
+    $report = getProductsNotUpdatedReport($includeFoodpanda);
     $list = $tab === 'foodpanda' ? $report['foodpanda'] : $report['shopify'];
     $filename = sprintf('products-not-updated-%s-%s.csv', $tab, date('Y-m-d'));
     sendProductsCsvDownload($list, $filename);
 }
 
-$report = getProductsNotUpdatedReport();
+$report = getProductsNotUpdatedReport($includeFoodpanda);
 $shopifyMissing = $report['shopify'];
 $foodpandaMissing = $report['foodpanda'];
 
@@ -47,7 +49,7 @@ $activeSkus = array_map(static fn(array $p): string => (string) $p['sku'], $acti
 </head>
 <body>
     <h1>Products Not Updated</h1>
-    <p class="subtitle">CRM products that could not be matched on Shopify or Foodpanda</p>
+    <p class="subtitle">CRM products that could not be matched on Shopify<?= isFoodpandaLive() ? ' or Foodpanda' : '' ?></p>
 
     <?php dashboardNav('not-updated'); ?>
     <?php renderDashboardFlash(); ?>
@@ -61,10 +63,12 @@ $activeSkus = array_map(static fn(array $p): string => (string) $p['sku'], $acti
             Missing in Shopify
             <strong><?= count($shopifyMissing) ?></strong>
         </div>
+        <?php if (isFoodpandaLive()): ?>
         <div class="card">
             Missing in Foodpanda
             <strong><?= count($foodpandaMissing) ?></strong>
         </div>
+        <?php endif; ?>
         <div class="card">
             Last CRM fetch
             <strong><?= htmlspecialchars($meta['last_crm_fetch'] ?? 'Never') ?></strong>
@@ -72,13 +76,16 @@ $activeSkus = array_map(static fn(array $p): string => (string) $p['sku'], $acti
     </div>
 
     <div class="notice">
-        Lists are built from your local CRM cache (MySQL) compared live against each platform catalog.
+        Lists are built from your local CRM cache (MySQL) compared live against Shopify.
         Shopify matches variant <strong>SKU</strong> or <strong>barcode</strong>.
+        <?php if (isFoodpandaLive()): ?>
         Foodpanda matches catalog <strong>SKU</strong> only.
+        <?php endif; ?>
         This page may take 1–2 minutes on first load.
     </div>
 
     <div class="dashboard-section">
+        <?php if (isFoodpandaLive()): ?>
         <div class="tabs">
             <a href="?tab=shopify" class="<?= $tab === 'shopify' ? 'active' : '' ?>">
                 Not in Shopify <span class="count">(<?= count($shopifyMissing) ?>)</span>
@@ -87,6 +94,7 @@ $activeSkus = array_map(static fn(array $p): string => (string) $p['sku'], $acti
                 Not in Foodpanda <span class="count">(<?= count($foodpandaMissing) ?>)</span>
             </a>
         </div>
+        <?php endif; ?>
 
         <?php if ($tab === 'shopify'): ?>
             <div class="section-header">

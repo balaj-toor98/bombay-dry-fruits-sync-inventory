@@ -78,6 +78,15 @@ if (defined('APP_ENV') && APP_ENV === 'development') {
     error_log('Config loaded from: ' . $loadedFrom);
 }
 
+if (!defined('DASHBOARD_FOODPANDA_VISIBLE')) {
+    define('DASHBOARD_FOODPANDA_VISIBLE', false);
+}
+
+function isFoodpandaLive(): bool
+{
+    return DASHBOARD_FOODPANDA_VISIBLE === true;
+}
+
 // Full sync (2500+ SKUs) can run 30–90 minutes — avoid CLI/cron timeout
 if (php_sapi_name() === 'cli') {
     @set_time_limit(0);

@@ -58,6 +58,8 @@ define('LOG_FILE_PATH', APP_ROOT . '/logs/app.log');
 define('DASHBOARD_ENABLED', true);
 define('DASHBOARD_USER', 'admin');
 define('DASHBOARD_PASS', 'change_me');
+// Set true when Foodpanda is ready to go live (dashboard + CRM fetch sync)
+define('DASHBOARD_FOODPANDA_VISIBLE', false);
 
 if (APP_ENV === 'development') {
     error_reporting(E_ALL);

@@ -19,7 +19,7 @@ if ($redirect === '' || str_contains($redirect, '://') || str_starts_with($redir
 }
 
 $syncShopify = isset($_POST['sync_shopify']);
-$syncFoodpanda = isset($_POST['sync_foodpanda']);
+$syncFoodpanda = isFoodpandaLive() && isset($_POST['sync_foodpanda']);
 
 @set_time_limit(0);
 @ini_set('memory_limit', '512M');
